@@ -4,7 +4,7 @@ AMBA AXI4-Lite
 ==============
 
 Implements the bus decoder using an
-`AMBA AXI4-Lite <https://developer.arm.com/documentation/ihi0022/e/AMBA-AXI4-Lite-Interface-Specification>`_
+`AMBA AXI4-Lite <https://developer.arm.com/documentation/ihi0022/e/>`_
 CPU interface.
 
 The stateful ordering implementation is available in 0.8.0.

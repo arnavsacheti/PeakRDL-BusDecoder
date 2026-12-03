@@ -7,6 +7,11 @@ synthesizable SystemVerilog module parameters. This lets the instantiating RTL
 adjust the *effective* size of arrayed children at elaboration time without
 re-running the SystemRDL compiler.
 
+This is opt-in: pass ``--parametrize`` on the command line, set
+``parametrize = true`` in the PeakRDL TOML (see :doc:`configuring`), or pass
+``parametrize=True`` to :meth:`~peakrdl_busdecoder.BusDecoderExporter.export`.
+Without it, all array dimensions use their elaborated static values.
+
 
 Which Parameters Are Extracted
 ------------------------------

@@ -74,13 +74,6 @@ See :doc:`configuring` for supported keys, discovery, and validation; per-design
 module/package names and address widths remain CLI overrides.
 
 
-Looking for VHDL?
------------------
-This project generates SystemVerilog RTL. If you prefer using VHDL, check out
-the sister project which aims to be a feature-equivalent fork of
-PeakRDL-BusDecoder: `PeakRDL-busdecoder-VHDL <https://peakrdl-busdecoder-vhdl.readthedocs.io>`_
-
-
 Links
 -----
 
@@ -88,7 +81,7 @@ Links
 - `Release Notes <https://github.com/arnavsacheti/PeakRDL-BusDecoder/releases>`_
 - `Issue tracker <https://github.com/arnavsacheti/PeakRDL-BusDecoder/issues>`_
 - `PyPi <https://pypi.org/project/peakrdl-busdecoder>`_
-- `SystemRDL Specification <http://accellera.org/downloads/standards/systemrdl>`_
+- `SystemRDL Specification <https://accellera.org/downloads/standards/systemrdl>`_
 
 
 .. toctree::
