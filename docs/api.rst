@@ -29,7 +29,7 @@ Below is a simple example that demonstrates how to generate a SystemVerilog
 implementation from SystemRDL source.
 
 .. code-block:: python
-    :emphasize-lines: 3-5, 25-30
+    :emphasize-lines: 3-5, 26-31
 
     import sys
 

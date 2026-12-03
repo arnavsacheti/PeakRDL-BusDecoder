@@ -112,8 +112,8 @@ you can define your own.
     standalone option for separate custom read and write address layouts.
 
 3. Use your new CPUIF definition when exporting.
-4. If you think the CPUIF protocol is something others might find useful, let me
-   know and I can add it to PeakRDL!
+4. If you think the CPUIF protocol is something others might find useful,
+   `open an issue <https://github.com/arnavsacheti/PeakRDL-BusDecoder/issues>`_.
 
 
 Loading into the PeakRDL command line tool

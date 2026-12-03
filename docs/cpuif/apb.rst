@@ -62,7 +62,7 @@ APB3
 ----
 
 Implements the bus decoder using an
-`AMBA 3 APB <https://developer.arm.com/documentation/ihi0024/b/Introduction/About-the-AMBA-3-APB>`_
+`AMBA 3 APB <https://developer.arm.com/documentation/ihi0024/b/>`_
 CPU interface.
 
 The APB3 CPU interface comes in two i/o port flavors:
@@ -83,7 +83,7 @@ APB4
 ----
 
 Implements the bus decoder using an
-`AMBA 4 APB <https://developer.arm.com/documentation/ihi0024/d/?lang=en>`_
+`AMBA 4 APB <https://developer.arm.com/documentation/ihi0024/d/>`_
 CPU interface.
 
 APB4 managers must drive ``PSTRB`` to zero for reads. By default, writes

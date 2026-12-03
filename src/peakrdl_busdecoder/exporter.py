@@ -115,7 +115,7 @@ class BusDecoderExporter:
         output_dir: str
             Path to the output directory where generated SystemVerilog will be written.
             Output includes two files: a module definition and package definition.
-        cpuif_cls: :class:`peakrdl_busdecoder.cpuif.CpuifBase`
+        cpuif_cls: :class:`peakrdl_busdecoder.cpuif.BaseCpuif`
             Specify the class type that implements the CPU interface of your choice.
             Defaults to AMBA APB4.
         module_name: str
@@ -135,6 +135,10 @@ class BusDecoderExporter:
         cpuif_unroll: bool
             Unroll arrayed addressable nodes into separate instances in the CPU
             interface. By default, arrayed nodes are kept as arrays.
+        parametrize: bool
+            Extract root-level SystemRDL parameters that control array dimensions
+            and expose them as SystemVerilog module parameters. By default, all
+            array dimensions use their elaborated static values.
         max_decode_depth: int
             Maximum depth for address decoder to descend into nested addressable
             components. A value of 0 decodes all levels (infinite depth). A value
