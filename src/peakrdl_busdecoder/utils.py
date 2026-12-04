@@ -1,8 +1,10 @@
 import re
 from re import Match
 
+from systemrdl.messages import MessageHandler, Severity
 from systemrdl.node import AddrmapNode, Node
 from systemrdl.rdltypes.references import PropertyReference
+from systemrdl.source_ref import SourceRefBase
 
 from .identifier_filter import kw_filter as kwf
 
@@ -77,3 +79,13 @@ def ref_is_internal(top_node: AddrmapNode, ref: Node | PropertyReference) -> boo
     # A root signal was referenced, which dodged the top addrmap
     # This is considered internal for this exporter
     return True
+
+
+def emit_note(msg: MessageHandler, text: str, src_ref: SourceRefBase | None) -> None:
+    """Print an ``info:`` note with its own source excerpt.
+
+    ``MessageHandler.info`` takes no source reference and INFO is below the
+    default verbosity, so go straight to the printer. Notes always follow a
+    warning or error that is shown at default verbosity.
+    """
+    msg.printer.print_message(Severity.INFO, text, src_ref)

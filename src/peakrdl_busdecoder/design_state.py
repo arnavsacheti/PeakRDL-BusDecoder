@@ -11,7 +11,7 @@ from .design_scanner import DesignScanner
 from .identifier_filter import kw_filter as kwf
 from .node_meta import NodeMeta
 from .rdl_params import ParameterUsage, RdlParameter
-from .utils import clog2
+from .utils import clog2, emit_note
 
 
 class DesignStateKwargs(TypedDict, total=False):
@@ -74,6 +74,11 @@ class DesignState:
         # Info about the design
         # ------------------------
         self.cpuif_data_width = 0
+        # Diagnostics: the register that sets the inferred width, and the
+        # external components whose contents never contribute to it.
+        self.data_width_is_user_set = False
+        self.widest_reg: RegNode | None = None
+        self.outermost_external_nodes: list[AddressableNode] = []
 
         # Track any referenced enums
         self.user_enums: list[type[UserEnum]] = []
@@ -94,21 +99,38 @@ class DesignState:
         self._struct_type_names = self._compute_struct_type_names()
 
         if user_data_width is not None:
-            if user_data_width < self.cpuif_data_width:
+            if self.widest_reg is not None and user_data_width < self.cpuif_data_width:
                 msg.fatal(
-                    f"--data-width {user_data_width} is smaller than the inferred internal register "
-                    f"accesswidth of {self.cpuif_data_width} bits. Choose --data-width "
-                    f"{self.cpuif_data_width} or larger, or omit it to infer the width."
+                    f"--data-width {user_data_width} is smaller than register "
+                    f"'{self.widest_reg.get_path()}', whose accesswidth is "
+                    f"{self.cpuif_data_width} bits. Choose --data-width "
+                    f"{self.cpuif_data_width} or larger, or omit it to infer the width.",
+                    self.widest_reg.inst.inst_src_ref,
                 )
             self.cpuif_data_width = user_data_width
-        elif self.cpuif_data_width == 0:
+            self.cpuif_data_width_source = "set by --data-width"
+            self.data_width_is_user_set = True
+        elif self.widest_reg is not None:
+            self.cpuif_data_width_source = f"the accesswidth of '{self.widest_reg.get_path()}'"
+        else:
             msg.warning(
-                "Unable to infer the CPU-interface data width: no internal register accesswidth "
-                "is available. Using 32 bits for all decoder data ports; set --data-width "
-                "(data_width in the exporter API) to match the connected interfaces.",
+                f"Unable to infer the CPU-interface data width of '{self.top_node.get_path()}': it has "
+                "no registers of its own. Using 32 bits; set --data-width (data_width in the exporter "
+                "API) to override.",
                 self.top_node.inst.def_src_ref,
             )
+            for node in self.outermost_external_nodes[:3]:
+                emit_note(
+                    msg,
+                    f"'{node.get_rel_path(self.top_node)}' is external, so it is not inspected",
+                    node.inst.inst_src_ref,
+                )
+            if len(self.outermost_external_nodes) > 3:
+                emit_note(
+                    msg, f"... and {len(self.outermost_external_nodes) - 3} more external components", None
+                )
             self.cpuif_data_width = 32
+            self.cpuif_data_width_source = "the fallback used when nothing sets it"
 
         # ------------------------
         # Min address width encloses the total size AND at least 1 useful address bit
