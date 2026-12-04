@@ -119,8 +119,8 @@ class DesignValidator(RDLListener):
         if (node.raw_address_offset % alignment) != 0:
             self.msg.error(
                 f"Unaligned address offset {node.raw_address_offset} bytes for "
-                f"'{node.get_path()}'; it must be a multiple of {alignment} bytes. "
-                "Move the component to an aligned address.",
+                f"'{node.get_path()}'; it must be a multiple of {alignment} bytes, "
+                f"the {self._data_width_reason()}. Move the component to an aligned address.",
                 node.inst.inst_src_ref,
             )
         if node.is_array and (
@@ -137,8 +137,8 @@ class DesignValidator(RDLListener):
             self.msg.error(
                 f"Unaligned array stride for '{node.get_path()}': "
                 + ", ".join(reversed(dimensions))
-                + f". Each stride must be a multiple of {alignment} bytes; "
-                "adjust the array's += stride.",
+                + f". Each stride must be a multiple of {alignment} bytes, the "
+                f"{self._data_width_reason()}; adjust the array's += stride.",
                 node.inst.inst_src_ref,
             )
 
@@ -156,10 +156,14 @@ class DesignValidator(RDLListener):
     def enter_Addrmap(self, node: AddrmapNode) -> None:
         self._check_sharedextbus(node)
 
+    def _data_width_reason(self) -> str:
+        return f"{self.ds.cpuif_data_width}-bit data width ({self.ds.cpuif_data_width_source})"
+
     def _check_sharedextbus(self, node: RegfileNode | AddrmapNode) -> None:
         if node.get_property("sharedextbus"):
             self.msg.error(
-                "This exporter does not support enabling the 'sharedextbus' property yet.",
+                f"'{node.get_path()}' enables the 'sharedextbus' property, which this exporter "
+                "does not support yet. Remove the property from it.",
                 node.inst.property_src_ref.get("sharedextbus", node.inst.inst_src_ref),
             )
 
@@ -170,11 +174,15 @@ class DesignValidator(RDLListener):
 
         if accesswidth < regwidth:
             # register is 'wide'
-            if accesswidth != self.exp.cpuif.data_width:
+            data_width = self.exp.cpuif.data_width
+            if accesswidth != data_width:
+                remedy = f"Set accesswidth = {data_width} on it"
+                if self.ds.data_width_is_user_set:
+                    remedy += ", or change --data-width"
                 self.msg.error(
-                    f"Multi-word registers that have an accesswidth ({accesswidth}) "
-                    "that are inconsistent with this busdecoder's CPU bus width "
-                    f"({self.exp.cpuif.data_width}) are not supported.",
+                    f"Multi-word register '{node.get_path()}' (regwidth {regwidth}) has accesswidth "
+                    f"{accesswidth}, but multi-word registers must use the "
+                    f"{self._data_width_reason()}. {remedy}.",
                     node.inst.inst_src_ref,
                 )
 

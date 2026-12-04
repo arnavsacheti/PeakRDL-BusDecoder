@@ -100,6 +100,8 @@ class DesignScanner(RDLListener):
             self.ds.has_external_addressable = True
             if not isinstance(node, RegNode):
                 self.ds.has_external_block = True
+            if node.parent is not None and ref_is_internal(self.top_node, node.parent):
+                self.ds.outermost_external_nodes.append(node)
 
     def enter_Reg(self, node: RegNode) -> None:
         if not ref_is_internal(self.top_node, node):
@@ -111,3 +113,4 @@ class DesignScanner(RDLListener):
 
         if accesswidth > self.ds.cpuif_data_width:
             self.ds.cpuif_data_width = accesswidth
+            self.ds.widest_reg = node

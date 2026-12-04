@@ -368,7 +368,7 @@ def test_toml_data_width_cannot_shrink_internal_accesswidth(
     config = cli_project.configure(f"data_width = {width}", discovery=discovery)
     _assert_error(
         cli_project.run(), config, ("data_width",),
-        "smaller than", "inferred internal register accesswidth", "32 bits", "--data-width 32",
+        "smaller than", "whose accesswidth is", "32 bits", "--data-width 32",
     )
 
 
@@ -397,7 +397,7 @@ def test_overridden_toml_data_width_is_not_an_error_source(
     assert result.returncode != 0, message
     assert "Traceback" not in message, message
     assert "--data-width 16" in message, message
-    assert "inferred internal register accesswidth" in message, message
+    assert "whose accesswidth is" in message, message
     assert "--data-width 32" in message, message
     assert str(config) not in message, message
     assert "busdecoder.data_width" not in message, message
@@ -433,7 +433,7 @@ def test_external_only_toml_data_width_controls_fallback_warning(
     assert "Traceback" not in message, message
     if width is None:
         for fragment in (
-            "Unable to infer", "no internal register accesswidth", "32 bits",
+            "Unable to infer", "the contents of its external components", "32 bits",
             "all decoder data ports", "--data-width",
         ):
             assert fragment in message, message

@@ -395,7 +395,10 @@ def test_external_only_fallback_explains_inference_and_all_port_widths(tmp_path:
         result,
         "Unable to infer",
         "32 bits",
-        "no internal register accesswidth",
+        "the contents of its external components",
+        "'remote'",
+        "'memory'",
+        "not inspected",
         "--data-width",
         "all decoder data ports",
     )
@@ -443,7 +446,7 @@ def test_explicit_width_cannot_shrink_inferred_internal_accesswidth(tmp_path: Pa
         result,
         "fatal:",
         f"--data-width {width}",
-        "inferred internal register accesswidth",
+        "whose accesswidth is",
         "64 bits",
         "choose --data-width 64",
     )

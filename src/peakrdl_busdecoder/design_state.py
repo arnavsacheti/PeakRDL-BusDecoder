@@ -74,6 +74,11 @@ class DesignState:
         # Info about the design
         # ------------------------
         self.cpuif_data_width = 0
+        # Diagnostics: the register that sets the inferred width, and the
+        # external components whose contents never contribute to it.
+        self.data_width_is_user_set = False
+        self.widest_reg: RegNode | None = None
+        self.outermost_external_nodes: list[AddressableNode] = []
 
         # Track any referenced enums
         self.user_enums: list[type[UserEnum]] = []
@@ -94,21 +99,23 @@ class DesignState:
         self._struct_type_names = self._compute_struct_type_names()
 
         if user_data_width is not None:
-            if user_data_width < self.cpuif_data_width:
+            if self.widest_reg is not None and user_data_width < self.cpuif_data_width:
                 msg.fatal(
-                    f"--data-width {user_data_width} is smaller than the inferred internal register "
-                    f"accesswidth of {self.cpuif_data_width} bits. Choose --data-width "
-                    f"{self.cpuif_data_width} or larger, or omit it to infer the width."
+                    f"--data-width {user_data_width} is smaller than register "
+                    f"'{self.widest_reg.get_path()}', whose accesswidth is "
+                    f"{self.cpuif_data_width} bits. Choose --data-width "
+                    f"{self.cpuif_data_width} or larger, or omit it to infer the width.",
+                    self.widest_reg.inst.inst_src_ref,
                 )
             self.cpuif_data_width = user_data_width
-        elif self.cpuif_data_width == 0:
-            msg.warning(
-                "Unable to infer the CPU-interface data width: no internal register accesswidth "
-                "is available. Using 32 bits for all decoder data ports; set --data-width "
-                "(data_width in the exporter API) to match the connected interfaces.",
-                self.top_node.inst.def_src_ref,
-            )
+            self.cpuif_data_width_source = "set by --data-width"
+            self.data_width_is_user_set = True
+        elif self.widest_reg is not None:
+            self.cpuif_data_width_source = f"the accesswidth of '{self.widest_reg.get_path()}'"
+        else:
+            msg.warning(self._uninferable_data_width_message(), self.top_node.inst.def_src_ref)
             self.cpuif_data_width = 32
+            self.cpuif_data_width_source = "the fallback used when nothing sets it"
 
         # ------------------------
         # Min address width encloses the total size AND at least 1 useful address bit
@@ -157,6 +164,22 @@ class DesignState:
             self.rdl_params = []
             self.enable_rdl_params = []
             self._enable_params_by_node_dim = {}
+
+    def _uninferable_data_width_message(self) -> str:
+        top = self.top_node.get_path()
+        skipped = ""
+        if self.outermost_external_nodes:
+            names = [f"'{node.get_rel_path(self.top_node)}'" for node in self.outermost_external_nodes[:3]]
+            extra = len(self.outermost_external_nodes) - len(names)
+            if extra:
+                names.append(f"{extra} more")
+            skipped = f" (the contents of its external components {', '.join(names)} are not inspected)"
+        return (
+            f"Unable to infer the CPU-interface data width of '{top}': it comes from the widest "
+            f"accesswidth of the registers this busdecoder decodes itself, and '{top}' has none"
+            f"{skipped}. Using 32 bits for all decoder data ports; set --data-width "
+            "(data_width in the exporter API) to the width of the connected interfaces."
+        )
 
     def _target_path(self, node: AddressableNode) -> str:
         """Identify a target independently of array indices and node wrappers."""
