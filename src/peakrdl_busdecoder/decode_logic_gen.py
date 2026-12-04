@@ -10,6 +10,9 @@ from .listener import BusDecoderListener
 from .sv_int import SVInt
 from .utils import get_indexed_path
 
+# Address ranges of siblings are disjoint, so decode chains can be split into independent chains.
+MAX_DECODE_CHAIN = 128
+
 
 class DecodeLogicFlavor(Enum):
     READ = "rd"
@@ -37,7 +40,7 @@ class DecodeLogicGenerator(BusDecoderListener):
         self._cond_stack: deque[str] = deque()  # Tracks conditions nested for loops
 
         # Initial Stack Conditions
-        self._decode_stack.append(IfBody())
+        self._decode_stack.append(IfBody(max_chain=MAX_DECODE_CHAIN))
 
     def cpuif_addr_predicate(self, node: AddressableNode, total_size: bool = True) -> list[str]:
         # Generate address bounds
@@ -123,7 +126,7 @@ class DecodeLogicGenerator(BusDecoderListener):
                 )
                 self._decode_stack.append(fb)
 
-            self._decode_stack.append(IfBody())
+            self._decode_stack.append(IfBody(max_chain=MAX_DECODE_CHAIN))
         elif should_decode and isinstance(self._decode_stack[-1], IfBody):
             # non-arrayed component with if-body
             ifb = self._decode_stack[-1]
@@ -172,7 +175,9 @@ class DecodeLogicGenerator(BusDecoderListener):
             elif len(body) == 1 and body._branches[0][0] == "1'b1":
                 # Special case for single-branch decoders to avoid generating redundant if statements
                 return str(body._branches[0][1])
-            with body.cm(...) as b:
-                b += f"{self._flavor.cpuif_select}.cpuif_err = 1'b1;"
+            if not body.is_split:
+                # Unmapped fallthrough; split chains rely on the error default set by the module
+                with body.cm(...) as b:
+                    b += f"{self._flavor.cpuif_select}.cpuif_err = 1'b1;"
 
         return str(body)
