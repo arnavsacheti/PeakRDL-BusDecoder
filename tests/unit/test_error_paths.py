@@ -198,7 +198,7 @@ class TestMultiWordRegisterMismatch:
         message = out.out + out.err
         assert "'test.reg_b'" in message, message
         assert "Set accesswidth = 64" in message, message
-        assert "accesswidth of 'test.reg_a' at " in message, message
+        assert "comes from the accesswidth of 'test.reg_a'" in message, message
 
     def test_consistent_accesswidth_passes(self, compile_rdl: Callable[..., AddrmapNode]) -> None:
         """A wide register whose accesswidth matches the bus width should pass."""

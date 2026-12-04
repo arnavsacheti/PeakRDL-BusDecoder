@@ -15,10 +15,14 @@ Unable to infer the CPU-interface data width
 
 .. code-block:: text
 
-    warning: Unable to infer the CPU-interface data width of 'top': it has no registers
-    of its own (the contents of its external components 'a' (top.rdl:2:26), 'b'
-    (top.rdl:2:43) are not inspected). Using 32 bits for all decoder data ports; set
-    --data-width (data_width in the exporter API) to override.
+    top.rdl:2:13: warning: Unable to infer the CPU-interface data width of 'top': it has
+    no registers of its own. Using 32 bits; set --data-width (data_width in the exporter
+    API) to override.
+    addrmap top { external m a @0; external m b @0x100; };
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    top.rdl:2:26: info: 'a' is external, so it is not inspected
+    addrmap top { external m a @0; external m b @0x100; };
+                             ^
 
 **Meaning.** The data width of every decoder interface is the widest
 ``accesswidth`` of any register in the exported addrmap, at any depth (nested

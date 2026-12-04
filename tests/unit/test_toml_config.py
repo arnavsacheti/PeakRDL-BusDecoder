@@ -433,8 +433,8 @@ def test_external_only_toml_data_width_controls_fallback_warning(
     assert "Traceback" not in message, message
     if width is None:
         for fragment in (
-            "Unable to infer", "the contents of its external components", "32 bits",
-            "all decoder data ports", "--data-width",
+            "Unable to infer", "is external, so it is not inspected", "32 bits",
+            "--data-width",
         ):
             assert fragment in message, message
     else:

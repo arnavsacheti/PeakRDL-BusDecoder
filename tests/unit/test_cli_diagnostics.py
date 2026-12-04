@@ -395,14 +395,10 @@ def test_external_only_fallback_explains_inference_and_all_port_widths(tmp_path:
         result,
         "Unable to infer",
         "32 bits",
-        "the contents of its external components",
-        "'remote'",
-        "'memory'",
-        "not inspected",
-        "'remote' (",
+        "'remote' is external, so it is not inspected",
+        "'memory' is external, so it is not inspected",
         "diagnostic.rdl:",
         "--data-width",
-        "all decoder data ports",
     )
     _assert_flat_data_width(tmp_path / "out", cpuif, ("remote", "memory"), 32)
 

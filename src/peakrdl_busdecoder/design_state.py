@@ -11,7 +11,7 @@ from .design_scanner import DesignScanner
 from .identifier_filter import kw_filter as kwf
 from .node_meta import NodeMeta
 from .rdl_params import ParameterUsage, RdlParameter
-from .utils import clog2, src_ref_location
+from .utils import clog2, emit_note
 
 
 class DesignStateKwargs(TypedDict, total=False):
@@ -111,12 +111,24 @@ class DesignState:
             self.cpuif_data_width_source = "set by --data-width"
             self.data_width_is_user_set = True
         elif self.widest_reg is not None:
-            self.cpuif_data_width_source = (
-                f"the accesswidth of '{self.widest_reg.get_path()}' at "
-                f"{src_ref_location(self.widest_reg.inst.inst_src_ref)}"
-            )
+            self.cpuif_data_width_source = f"the accesswidth of '{self.widest_reg.get_path()}'"
         else:
-            msg.warning(self._uninferable_data_width_message(), self.top_node.inst.def_src_ref)
+            msg.warning(
+                f"Unable to infer the CPU-interface data width of '{self.top_node.get_path()}': it has "
+                "no registers of its own. Using 32 bits; set --data-width (data_width in the exporter "
+                "API) to override.",
+                self.top_node.inst.def_src_ref,
+            )
+            for node in self.outermost_external_nodes[:3]:
+                emit_note(
+                    msg,
+                    f"'{node.get_rel_path(self.top_node)}' is external, so it is not inspected",
+                    node.inst.inst_src_ref,
+                )
+            if len(self.outermost_external_nodes) > 3:
+                emit_note(
+                    msg, f"... and {len(self.outermost_external_nodes) - 3} more external components", None
+                )
             self.cpuif_data_width = 32
             self.cpuif_data_width_source = "the fallback used when nothing sets it"
 
@@ -167,24 +179,6 @@ class DesignState:
             self.rdl_params = []
             self.enable_rdl_params = []
             self._enable_params_by_node_dim = {}
-
-    def _uninferable_data_width_message(self) -> str:
-        top = self.top_node.get_path()
-        skipped = ""
-        if self.outermost_external_nodes:
-            names = [
-                f"'{node.get_rel_path(self.top_node)}' ({src_ref_location(node.inst.inst_src_ref)})"
-                for node in self.outermost_external_nodes[:3]
-            ]
-            extra = len(self.outermost_external_nodes) - len(names)
-            if extra:
-                names.append(f"{extra} more")
-            skipped = f" (the contents of its external components {', '.join(names)} are not inspected)"
-        return (
-            f"Unable to infer the CPU-interface data width of '{top}': it has no registers of its own"
-            f"{skipped}. Using 32 bits for all decoder data ports; set --data-width "
-            "(data_width in the exporter API) to override."
-        )
 
     def _target_path(self, node: AddressableNode) -> str:
         """Identify a target independently of array indices and node wrappers."""

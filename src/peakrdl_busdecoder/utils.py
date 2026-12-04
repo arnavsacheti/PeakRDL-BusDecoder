@@ -1,9 +1,10 @@
 import re
 from re import Match
 
+from systemrdl.messages import MessageHandler, Severity
 from systemrdl.node import AddrmapNode, Node
 from systemrdl.rdltypes.references import PropertyReference
-from systemrdl.source_ref import DetailedFileSourceRef, SourceRefBase
+from systemrdl.source_ref import SourceRefBase
 
 from .identifier_filter import kw_filter as kwf
 
@@ -80,8 +81,11 @@ def ref_is_internal(top_node: AddrmapNode, ref: Node | PropertyReference) -> boo
     return True
 
 
-def src_ref_location(src_ref: SourceRefBase | None) -> str:
-    """Format a source reference as ``path:line:col`` for embedding in message text."""
-    if isinstance(src_ref, DetailedFileSourceRef):
-        return f"{src_ref.path}:{src_ref.line}:{src_ref.line_selection[0] + 1}"
-    return str(getattr(src_ref, "path", "<unknown>"))
+def emit_note(msg: MessageHandler, text: str, src_ref: SourceRefBase | None) -> None:
+    """Print an ``info:`` note with its own source excerpt.
+
+    ``MessageHandler.info`` takes no source reference and INFO is below the
+    default verbosity, so go straight to the printer. Notes always follow a
+    warning or error that is shown at default verbosity.
+    """
+    msg.printer.print_message(Severity.INFO, text, src_ref)
