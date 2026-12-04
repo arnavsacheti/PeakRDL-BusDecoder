@@ -181,10 +181,9 @@ class DesignState:
                 names.append(f"{extra} more")
             skipped = f" (the contents of its external components {', '.join(names)} are not inspected)"
         return (
-            f"Unable to infer the CPU-interface data width of '{top}': it comes from the widest "
-            f"accesswidth of the registers this busdecoder decodes itself, and '{top}' has none"
+            f"Unable to infer the CPU-interface data width of '{top}': it has no registers of its own"
             f"{skipped}. Using 32 bits for all decoder data ports; set --data-width "
-            "(data_width in the exporter API) to the width of the connected interfaces."
+            "(data_width in the exporter API) to override."
         )
 
     def _target_path(self, node: AddressableNode) -> str:

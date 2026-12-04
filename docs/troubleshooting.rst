@@ -15,10 +15,10 @@ Unable to infer the CPU-interface data width
 
 .. code-block:: text
 
-    warning: Unable to infer the CPU-interface data width of 'top': it comes from the
-    widest accesswidth of the registers this busdecoder decodes itself, and 'top' has
-    none (the contents of its external components 'remote', 'memory' are not
-    inspected). Using 32 bits for all decoder data ports; set --data-width ...
+    warning: Unable to infer the CPU-interface data width of 'top': it has no registers
+    of its own (the contents of its external components 'a' (top.rdl:2:26), 'b'
+    (top.rdl:2:43) are not inspected). Using 32 bits for all decoder data ports; set
+    --data-width (data_width in the exporter API) to override.
 
 **Meaning.** The data width of every decoder interface is the widest
 ``accesswidth`` of any register in the exported addrmap, at any depth (nested
