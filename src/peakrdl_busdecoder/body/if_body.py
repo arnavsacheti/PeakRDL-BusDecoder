@@ -6,11 +6,23 @@ from .body import Body, SupportsStr
 
 
 class IfBody(Body):
-    def __init__(self) -> None:
+    def __init__(self, max_chain: int | None = None) -> None:
+        """Create an if/else-if chain.
+
+        ``max_chain`` caps the length of an emitted ``else if`` chain. Longer chains without an
+        ``else`` are emitted as consecutive chains, so it is only valid for mutually exclusive
+        conditions. Tools such as Verilator run out of memory on chains over ~1400 branches.
+        """
         super().__init__()
         # (None means 'else')
         self._branches: list[tuple[SupportsStr | None, Body]] = []
         self._has_else = False
+        self._max_chain = max_chain
+
+    @property
+    def is_split(self) -> bool:
+        """True if rendering emits more than one consecutive chain."""
+        return self._max_chain is not None and not self._has_else and len(self._branches) > self._max_chain
 
     # --- Item access: if/else-if via condition; else via Ellipsis/None ---
     def __getitem__(self, condition: SupportsStr | EllipsisType | None) -> Body:
@@ -69,8 +81,19 @@ class IfBody(Body):
 
     # --- Rendering ---
     def __str__(self) -> str:
+        step = max(len(self._branches), 1)
+        if self.is_split:
+            assert self._max_chain is not None
+            step = self._max_chain
         out: list[str] = []
-        for i, (cond, body) in enumerate(self._branches):
+        for start in range(0, len(self._branches), step):
+            out.extend(self._render_chain(self._branches[start : start + step]))
+        return "\n".join(out)
+
+    @staticmethod
+    def _render_chain(branches: list[tuple[SupportsStr | None, Body]]) -> list[str]:
+        out: list[str] = []
+        for i, (cond, body) in enumerate(branches):
             if cond is None:
                 assert i != 0, "Else branch cannot be the first branch."
                 out[-1] += " else begin"
@@ -83,7 +106,7 @@ class IfBody(Body):
             if body_str:
                 out.extend(indent(ln, "    ") for ln in body_str.splitlines())
             out.append("end")
-        return "\n".join(out)
+        return out
 
     def __len__(self) -> int:
         return len(self._branches)
