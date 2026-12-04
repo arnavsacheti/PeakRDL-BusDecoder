@@ -12,7 +12,7 @@ bus-routing layer that decodes addresses and forwards requests to child blocks.
 .. note::
 
     This documentation describes **0.8.1**. Python **3.11 or newer** is required.
-    This release adds ordered AXI4-Lite and single-manager AHB-Lite routing;
+    The 0.8 series adds ordered AXI4-Lite and single-manager AHB-Lite routing;
     it does not implement full AXI4 or separate custom read/write layouts.
 
     Upgrading an existing design? See :doc:`migrating` for preserved APB defaults,
