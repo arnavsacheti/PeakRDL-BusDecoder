@@ -84,3 +84,30 @@ class TestIfBody:
         assert "if (outer_cond)" in result
         assert "if (inner_cond)" in result
         assert "nested_statement;" in result
+
+    def test_long_chain_is_split_into_consecutive_chains(self) -> None:
+        """A chain over max_chain is emitted as independent consecutive chains."""
+        body = IfBody(max_chain=2)
+        for i in range(5):
+            with body.cm(f"c{i}") as b:
+                b += f"s{i};"
+
+        assert body.is_split
+        assert str(body).splitlines() == [
+            "if (c0) begin", "    s0;", "end else if (c1) begin", "    s1;", "end",
+            "if (c2) begin", "    s2;", "end else if (c3) begin", "    s3;", "end",
+            "if (c4) begin", "    s4;", "end",
+        ]  # fmt: skip
+
+    def test_chain_with_else_is_never_split(self) -> None:
+        """Splitting would detach the else from earlier branches, so it is kept whole."""
+        body = IfBody(max_chain=2)
+        for i in range(3):
+            with body.cm(f"c{i}") as b:
+                b += f"s{i};"
+        with body.cm(None) as b:
+            b += "other;"
+
+        assert not body.is_split
+        assert str(body).count("if (") == 3
+        assert str(body).endswith("end else begin\n    other;\nend")
