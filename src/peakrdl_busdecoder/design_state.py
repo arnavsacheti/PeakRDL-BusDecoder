@@ -11,7 +11,7 @@ from .design_scanner import DesignScanner
 from .identifier_filter import kw_filter as kwf
 from .node_meta import NodeMeta
 from .rdl_params import ParameterUsage, RdlParameter
-from .utils import clog2
+from .utils import clog2, src_ref_location
 
 
 class DesignStateKwargs(TypedDict, total=False):
@@ -111,7 +111,10 @@ class DesignState:
             self.cpuif_data_width_source = "set by --data-width"
             self.data_width_is_user_set = True
         elif self.widest_reg is not None:
-            self.cpuif_data_width_source = f"the accesswidth of '{self.widest_reg.get_path()}'"
+            self.cpuif_data_width_source = (
+                f"the accesswidth of '{self.widest_reg.get_path()}' at "
+                f"{src_ref_location(self.widest_reg.inst.inst_src_ref)}"
+            )
         else:
             msg.warning(self._uninferable_data_width_message(), self.top_node.inst.def_src_ref)
             self.cpuif_data_width = 32
@@ -169,7 +172,10 @@ class DesignState:
         top = self.top_node.get_path()
         skipped = ""
         if self.outermost_external_nodes:
-            names = [f"'{node.get_rel_path(self.top_node)}'" for node in self.outermost_external_nodes[:3]]
+            names = [
+                f"'{node.get_rel_path(self.top_node)}' ({src_ref_location(node.inst.inst_src_ref)})"
+                for node in self.outermost_external_nodes[:3]
+            ]
             extra = len(self.outermost_external_nodes) - len(names)
             if extra:
                 names.append(f"{extra} more")

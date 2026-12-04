@@ -3,6 +3,7 @@ from re import Match
 
 from systemrdl.node import AddrmapNode, Node
 from systemrdl.rdltypes.references import PropertyReference
+from systemrdl.source_ref import DetailedFileSourceRef, SourceRefBase
 
 from .identifier_filter import kw_filter as kwf
 
@@ -77,3 +78,10 @@ def ref_is_internal(top_node: AddrmapNode, ref: Node | PropertyReference) -> boo
     # A root signal was referenced, which dodged the top addrmap
     # This is considered internal for this exporter
     return True
+
+
+def src_ref_location(src_ref: SourceRefBase | None) -> str:
+    """Format a source reference as ``path:line:col`` for embedding in message text."""
+    if isinstance(src_ref, DetailedFileSourceRef):
+        return f"{src_ref.path}:{src_ref.line}:{src_ref.line_selection[0] + 1}"
+    return str(getattr(src_ref, "path", "<unknown>"))

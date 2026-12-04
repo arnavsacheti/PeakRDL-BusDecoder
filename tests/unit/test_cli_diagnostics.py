@@ -399,6 +399,8 @@ def test_external_only_fallback_explains_inference_and_all_port_widths(tmp_path:
         "'remote'",
         "'memory'",
         "not inspected",
+        "'remote' (",
+        "diagnostic.rdl:",
         "--data-width",
         "all decoder data ports",
     )
