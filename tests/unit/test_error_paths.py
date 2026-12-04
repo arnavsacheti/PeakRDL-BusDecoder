@@ -172,7 +172,7 @@ class TestUnalignedArrayStride:
 class TestMultiWordRegisterMismatch:
     """Wide registers whose accesswidth differs from the CPU bus width must be rejected."""
 
-    def test_mismatched_accesswidth_rejected(self, compile_rdl: Callable[..., AddrmapNode]) -> None:
+    def test_mismatched_accesswidth_rejected(self, compile_rdl: Callable[..., AddrmapNode], capfd: pytest.CaptureFixture[str]) -> None:
         """A wide reg with accesswidth=32 on a 64-bit bus must fail."""
         rdl = """
         addrmap test {
@@ -194,6 +194,11 @@ class TestMultiWordRegisterMismatch:
         top = compile_rdl(rdl, top="test")
         with pytest.raises(RDLCompileError, match="Unable to export"):
             _export(top)
+        out = capfd.readouterr()
+        message = out.out + out.err
+        assert "'test.reg_b'" in message, message
+        assert "Set accesswidth = 64" in message, message
+        assert "comes from the accesswidth of 'test.reg_a'" in message, message
 
     def test_consistent_accesswidth_passes(self, compile_rdl: Callable[..., AddrmapNode]) -> None:
         """A wide register whose accesswidth matches the bus width should pass."""
