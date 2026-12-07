@@ -2,11 +2,12 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import pytest
 from systemrdl.node import AddrmapNode
 
 from peakrdl_busdecoder import BusDecoderExporter
-from peakrdl_busdecoder.cpuif.apb.apb_cpuif import APB3Cpuif, APB4Cpuif
-from peakrdl_busdecoder.cpuif.axi4lite import AXI4LiteCpuif
+from peakrdl_busdecoder.cpuif.apb.apb_cpuif import APB3Cpuif, APB3CpuifFlat, APB4Cpuif, APB4CpuifFlat
+from peakrdl_busdecoder.cpuif.axi4lite import AXI4LiteCpuif, AXI4LiteCpuifFlat
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -365,3 +366,21 @@ class TestUnrollEdgeCases:
             assert f"m_apb_alpha_{i}." in content
         for i in range(3):
             assert f"m_apb_beta_{i}." in content
+
+
+class TestUnrollFlatCpuifs:
+    """Flat cpuifs must use the same unrolled port names in the ports and in the fanout/fanin."""
+
+    @pytest.mark.parametrize("cpuif_cls", [APB3CpuifFlat, APB4CpuifFlat, AXI4LiteCpuifFlat])
+    @pytest.mark.parametrize("rdl_fixture", ["sample_rdl", "multidim_array_rdl"])
+    def test_every_referenced_master_port_is_declared(
+        self, request: pytest.FixtureRequest, cpuif_cls: type, rdl_fixture: str
+    ) -> None:
+        content, _ = _export(request.getfixturevalue(rdl_fixture), cpuif_cls=cpuif_cls, unroll=True)
+
+        header, body = content.split(");", 1)
+        port_name = re.compile(r"\bm_(?:apb|axil)_\w+")
+        declared = set(port_name.findall(header))
+        assert declared, "expected unrolled master ports"
+        # A name used but not declared would be an implicit net, or fail to elaborate.
+        assert set(port_name.findall(body)) <= declared
